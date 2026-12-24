@@ -83,10 +83,12 @@ export function App() {
       <header>
         <a className="brand" href="./">Last Pot</a>
         <span className={`mode ${backend.mode}`}>
-          {{ practice: 'Practice: runs in this tab, nothing is encrypted or sent', local: 'Local test chain', testnet: 'BNB testnet: test money only' }[backend.mode]}
+          {{ practice: 'Practice mode: simulated', local: 'Local test chain', testnet: 'BNB testnet: test money only' }[backend.mode]}
         </span>
         {backend.mode === 'practice' && testnet && <button className="quiet" onClick={() => void connect('testnet')}>Use BNB testnet</button>}
       </header>
+
+      {backend.mode === 'practice' && <p className="simulated"><strong>This is a simulation.</strong> The people and amounts are made up. It runs in this tab with no wallet and no blockchain, and nothing is encrypted.</p>}
 
       <section className="lead">
         <h1>The money ran out. Everyone gets the same share.</h1>

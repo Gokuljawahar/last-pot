@@ -66,7 +66,7 @@ export class ChainBackend implements Backend {
 
   static async testnet(d: Deployment): Promise<ChainBackend> {
     const eth = window.ethereum;
-    if (!eth) throw new Error('No wallet found. Install a browser wallet such as MetaMask, then try again.');
+    if (!eth) throw new Error('No wallet found. On a computer, install a browser wallet such as MetaMask. On a phone, open this page in your wallet app’s own browser. Practice mode needs no wallet.');
     const [address] = (await eth.request({ method: 'eth_requestAccounts' })) as Addr[];
     const wallet = createWalletClient({ chain: bscTestnet, transport: custom(eth) });
     try {

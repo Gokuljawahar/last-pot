@@ -9,6 +9,7 @@ body { margin: 0; line-height: 1.45; }
 header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .brand { font-weight: 750; font-size: 1.15rem; color: inherit; text-decoration: none; }
 .mode { font-size: .85rem; color: var(--soft); margin-right: auto; }
+.simulated { margin-top: 14px; padding: 10px 14px; background: #fdf3dc; border: 1px solid var(--gold); border-radius: 6px; }
 .lead { margin: 44px 0 32px; max-width: 760px; }
 h1 { font-size: clamp(2rem, 5.2vw, 3.4rem); line-height: 1.04; letter-spacing: -.025em; font-weight: 700; margin: 0 0 14px; text-wrap: balance; }
 .lead p { font-size: 1.1rem; color: var(--soft); max-width: 62ch; margin: 0; }

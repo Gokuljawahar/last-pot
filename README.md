@@ -4,6 +4,8 @@
 
 Built for the BNB Privacy Hackathon, Zama track (Confidential Onchain Finance). Amounts are encrypted with Zama's fully homomorphic encryption (FHE) on BNB Smart Chain testnet and paid in cUSDC.
 
+**Try it: https://gokuljawahar.github.io/last-pot/** It opens in practice mode, which is a simulation and needs no wallet. **Use BNB testnet** connects a browser wallet to the deployed contract.
+
 > Status: hackathon prototype. Unaudited, test money only, and not a substitute for insolvency law or legal advice.
 > Deployed on BNB testnet at [`0xFc12f0C8C72570e693F3Ebb9011d144bd225EC82`](https://testnet.bscscan.com/address/0xFc12f0C8C72570e693F3Ebb9011d144bd225EC82), with the [source verified on Sourcify](https://repo.sourcify.dev/97/0xFc12f0C8C72570e693F3Ebb9011d144bd225EC82) (exact match). A full pot has not been run there yet. Checked against the live testnet on 24 December 2026: encrypting through Zama's relayer, and decrypting an already public value with a signed proof.
 
@@ -109,6 +111,8 @@ The local chain mimics the encryption for speed. It enforces permissions and com
    ```
 
    The company is your deployer. The other five wallets are derived from its key and get a little tBNB from it, so there is nothing else to store. The script checks every payout and checks that outsiders cannot decrypt.
+
+   Before sending anything, the script adds up the most the run can cost and stops if the company has less. At 0.1 gwei, the usual price on BNB testnet, it needs **0.000984 tBNB**, including 0.000344 sent to the other five wallets. It pays one fixed gas price and refuses to start above 0.2 gwei, where it would need 0.001968. So 0.0022 tBNB is enough for one run.
 5. Publish the source code. The second value is `minWindow` from `web/src/deployments.json`.
 
    ```bash
@@ -118,7 +122,7 @@ The local chain mimics the encryption for speed. It enforces permissions and com
    ```
 
    BscScan uses Etherscan keys. Etherscan lists BNB testnet as a paid-plan chain, so a free key may be refused. In that case run `npm run verify:input` and use its output in the form at https://testnet.bscscan.com/verifyContract, choosing "Standard-Json-Input".
-6. Host `web/` on any static host. Build command `npm run build`, output folder `dist`.
+6. Host the web app. `.github/workflows/pages.yml` tests, builds and publishes `web/` to GitHub Pages on every push to `main`. Any other static host works too: build command `npm run build`, output folder `dist`.
 
 The token is Zama's [cUSDCMock](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78). **Get test money** in the app mints and wraps some.
 
