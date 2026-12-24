@@ -31,7 +31,7 @@ type Fhe = {
 
 /** Zama limits FHE work per transaction. Four creditors fit locally; three leaves headroom. */
 const BATCH = 3;
-const EXPLORER = 'https://testnet.bscscan.com';
+export const EXPLORER = 'https://testnet.bscscan.com';
 const ZERO = `0x${'0'.repeat(64)}`;
 type RawClaim = { creditor: Addr; confirmed: boolean; held: boolean; objections: number; decision: number; companyFigure: Hex; creditorFigure: Hex; paid: Hex };
 

@@ -171,6 +171,19 @@ export class PracticeBackend implements Backend {
     return 'Refused. The pot has no function that pays one chosen person, so there was nothing to call.';
   }
 
+  skipWarning(id: number) {
+    const p = this.get(id);
+    const empty = p.pot === 0n;
+    const silent = p.entries.every((e) => !e.confirmed);
+    const canConfirm = this.now() < p.confirmBy;
+    if (!empty && !silent) return null;
+    const text = [
+      empty && 'The pot is empty, so everyone would get 0%.',
+      silent && (canConfirm ? 'Nobody has confirmed what they are owed, so every claim would be held.' : 'Nobody confirmed in time, so every claim will be held for the arbiter.'),
+    ].filter(Boolean).join(' ');
+    return { text, fixer: empty ? p.company : canConfirm ? p.entries[0].creditor : undefined };
+  }
+
   async skipTime(id: number) {
     const p = this.get(id);
     const next = this.now() < p.confirmBy ? p.confirmBy : p.objectBy;

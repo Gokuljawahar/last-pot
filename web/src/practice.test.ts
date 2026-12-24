@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { Decision, UNIT, canReturnRemainder, money, parseMoney, pct, rate } from './model.ts';
 import { PEOPLE, PracticeBackend } from './practice.ts';
+import { buildStory } from './story.ts';
 
 const [founder, ana, bala, chitra, divya, arbiter] = PEOPLE.map((p) => p.address);
 
@@ -62,4 +63,28 @@ test('a rejected claim goes to the others', async () => {
   assert.equal(paid[3], 0n);
   assert.ok(paid[0] > 20_000n * UNIT);
   assert.ok(paid.reduce((a, x) => a + x, 0n) <= 40_000n * UNIT);
+});
+
+test('the story shows the figures its text promises', async () => {
+  const s = await buildStory();
+  assert.equal(s.length, 6);
+  assert.ok(s[0].views[0].pot.claims.every((c) => c.company === undefined), 'the public view is sealed');
+  assert.equal(s[1].views[0].pot.potVisible, 40_000n * UNIT);
+  const mismatch = s[2].views[0].pot.claims[2];
+  assert.deepEqual([mismatch.company, mismatch.own], [15_000n * UNIT, 18_000n * UNIT]);
+  assert.equal(pct(rate(s[3].views[0].pot)!), '38.83%');
+  assert.deepEqual(s[3].views[0].pot.claims.map((c) => c.held), [false, false, true, false]);
+  assert.equal(s[4].views[0].pot.heldOpen, 0);
+  assert.equal(s[4].views[0].pot.claims[0].company, undefined, 'the arbiter cannot read an undisputed claim');
+  assert.equal(money(s[5].views[4].pot.claims[2].paid!), '6,990.29');
+});
+
+test('skipping early gives a warning until the pot is funded and someone confirms', async () => {
+  const b = new PracticeBackend();
+  assert.match(b.skipWarning(1)!.text, /empty.*Nobody/);
+  assert.equal(b.skipWarning(1)!.fixer, founder);
+  await b.act(founder, 1, { type: 'fund', amount: UNIT });
+  assert.equal(b.skipWarning(1)!.fixer, ana);
+  await b.act(ana, 1, { type: 'confirm', amount: 50_000n * UNIT });
+  assert.equal(b.skipWarning(1), null);
 });

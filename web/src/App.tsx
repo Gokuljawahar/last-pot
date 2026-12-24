@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { ChainBackend, type Deployment } from './chain.ts';
+import { ChainBackend, EXPLORER, type Deployment } from './chain.ts';
 import deployments from './deployments.json';
 import { Decision, Phase, canReturnRemainder, money, parseMoney, pct, rate, same, short, type Addr, type Backend, type Pot } from './model.ts';
 import { CreatePot } from './CreatePot.tsx';
 import { PracticeBackend } from './practice.ts';
+import { buildStory, type Step } from './story.ts';
 
 const testnet = (deployments as unknown as Record<string, Deployment | undefined>)['97'];
+const REPO = 'https://github.com/Gokuljawahar/last-pot';
 const params = new URLSearchParams(location.search);
 
 function reason(e: unknown): string {
@@ -30,6 +32,7 @@ export function App() {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean; link?: string } | null>(null);
   const [creating, setCreating] = useState(false);
+  const [story, setStory] = useState<Step[] | null>(null);
 
   const canSee = !backend.needsReveal || (!!viewer && same(revealed, viewer));
   const labels = useMemo(() => new Map(backend.people.map((p) => [p.address.toLowerCase(), p.label])), [backend]);
@@ -70,9 +73,17 @@ export function App() {
     await run('Connecting', async () => {
       const next = kind === 'local' ? await ChainBackend.local() : await ChainBackend.testnet(testnet!);
       setRevealed(null);
+      setStory(null);
       setBackend(next);
       setViewer(kind === 'testnet' ? next.people[0].address : null);
     });
+  }
+
+  function startAgain() {
+    setBackend(new PracticeBackend());
+    setPotId(1);
+    setCreating(false);
+    look(null);
   }
 
   const act = (label: string, a: Parameters<Backend['act']>[2], done: string, from = viewer ?? backend.people[0].address) =>
@@ -90,22 +101,29 @@ export function App() {
 
       {backend.mode === 'practice' && <p className="simulated"><strong>This is a simulation.</strong> The people and amounts are made up. It runs in this tab with no wallet and no blockchain, and nothing is encrypted.</p>}
 
-      <section className="lead">
+      {!story && <section className="lead">
         <h1>The money ran out. Everyone gets the same share.</h1>
         <p>When a company shuts down owing more than it has, Last Pot pays every creditor the same percentage. Nobody is paid first, and nobody’s salary or invoice is published.</p>
-      </section>
+        {backend.mode === 'practice' && (
+          <div className="start">
+            <button className="watch" disabled={!!busy} onClick={() => { setNote(null); void buildStory().then(setStory); }}>Watch the story</button>
+            <a href={REPO} target="_blank" rel="noreferrer">Code on GitHub</a>
+            {testnet && <a href={`${EXPLORER}/address/${testnet.lastPot}`} target="_blank" rel="noreferrer">Deployed contract on BscScan</a>}
+          </div>
+        )}
+      </section>}
 
-      <nav className="viewer" aria-label="Choose whose view to see">
+      {!story && <nav className="viewer" aria-label="Choose whose view to see">
         <span>View as</span>
         <button aria-pressed={!viewer} onClick={() => look(null)}>The public</button>
         {backend.people.map((p) => <button key={p.address} aria-pressed={same(viewer, p.address)} onClick={() => look(p.address)}>{p.label}</button>)}
-      </nav>
+      </nav>}
 
       <div className="status" role="status" aria-live="polite">
         {busy ? <p className="note">{busy}…</p> : note && <p className={note.bad ? 'note bad' : 'note'}>{note.text}{note.link && <> <a href={note.link} target="_blank" rel="noreferrer">See what the public sees on BscScan</a></>}</p>}
       </div>
 
-      {creating ? (
+      {story ? <Story steps={story} nameOf={nameOf} onExit={() => setStory(null)} /> : creating ? (
         <CreatePot backend={backend} from={viewer ?? backend.people[0].address} busy={!!busy} onCancel={() => setCreating(false)}
           onCreate={(n) => run('Creating the pot', async () => {
             const id = await backend.create(viewer ?? backend.people[0].address, n);
@@ -116,18 +134,55 @@ export function App() {
       ) : pot && (
         <main>
           <Ledger pot={pot} viewer={viewer} nameOf={nameOf} />
-          <Actions key={`${viewer}-${pot.id}`} pot={pot} viewer={viewer} nameOf={nameOf} busy={!!busy} act={act} run={run} backend={backend}
+          <Actions key={`${viewer}-${pot.id}`} look={look} pot={pot} viewer={viewer} nameOf={nameOf} busy={!!busy} act={act} run={run} backend={backend}
             reveal={backend.needsReveal && viewer && !canSee ? () => setRevealed(viewer) : undefined} />
         </main>
       )}
 
       <footer>
-        {!creating && <button className="quiet" onClick={() => setCreating(true)}>Open a new pot</button>}
-        {!creating && potId > 1 && <button className="quiet" onClick={() => setPotId(potId - 1)}>See pot {potId - 1}</button>}
+        {!story && !creating && <button className="quiet" onClick={() => setCreating(true)}>Open a new pot</button>}
+        {!story && backend.mode === 'practice' && <button className="quiet" disabled={!!busy} onClick={startAgain}>Start again</button>}
+        {!story && !creating && potId > 1 && <button className="quiet" onClick={() => setPotId(potId - 1)}>See pot {potId - 1}</button>}
         {backend.contractUrl && <a href={backend.contractUrl} target="_blank" rel="noreferrer">Contract on BscScan</a>}
         <p>Hackathon prototype. Unaudited, test money only, and not a substitute for insolvency law or legal advice.</p>
       </footer>
     </div>
+  );
+}
+
+/** The Kiln Studio example, one step at a time. */
+function Story({ steps, nameOf, onExit }: { steps: Step[]; nameOf: (a: string) => string; onExit: () => void }) {
+  const [at, setAt] = useState(0);
+  const [person, setPerson] = useState(0);
+  const step = steps[at];
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+  const view = step.views[Math.min(person, step.views.length - 1)];
+  const last = at === steps.length - 1;
+  const go = (n: number) => { setPerson(0); setAt(n); };
+  return (
+    <section className="story" aria-label="The Kiln Studio story">
+      <div className="telling">
+        <div aria-live="polite">
+          <p className="count">Step {at + 1} of {steps.length}. {step.views.length > 1 ? 'Choose a view' : `Seen by: ${view.label}`}</p>
+          <h2>{step.title}</h2>
+          <p>{step.text}</p>
+        </div>
+        <div className="buttons">
+          <button className="quiet" disabled={at === 0} onClick={() => go(at - 1)}>Back</button>
+          {last ? <button onClick={onExit}>Try it yourself</button> : <button onClick={() => go(at + 1)}>Next</button>}
+          {!last && <button className="quiet leave" onClick={onExit}>Leave the story</button>}
+        </div>
+        {step.views.length > 1 && (
+          <>
+            <div className="viewer" role="group" aria-label="Choose whose view to see">
+              {step.views.map((v, i) => <button key={v.label} aria-pressed={i === person} onClick={() => setPerson(i)}>{v.label}</button>)}
+            </div>
+            <p aria-live="polite"><strong>{view.text}</strong></p>
+          </>
+        )}
+      </div>
+      <Ledger pot={view.pot} viewer={view.who} nameOf={nameOf} />
+    </section>
   );
 }
 
@@ -177,15 +232,18 @@ function Ledger({ pot, viewer, nameOf }: { pot: Pot; viewer: Addr | null; nameOf
 const Sealed = () => <span className="sealed" title="Encrypted. You do not have permission to read this.">sealed</span>;
 
 type ActionsProps = {
-  pot: Pot; viewer: Addr | null; nameOf: (a: string) => string; busy: boolean; backend: Backend; reveal?: () => void;
+  pot: Pot; viewer: Addr | null; nameOf: (a: string) => string; busy: boolean; backend: Backend; reveal?: () => void; look: (who: Addr) => void;
   act: (label: string, a: Parameters<Backend['act']>[2], done: string, from?: Addr) => Promise<void>;
   run: (label: string, job: () => Promise<string | void>) => Promise<void>;
 };
 
-function Actions({ pot, viewer, nameOf, busy, backend, reveal, act, run }: ActionsProps) {
+function Actions({ pot, viewer, nameOf, busy, backend, reveal, act, run, look }: ActionsProps) {
   const [amount, setAmount] = useState('');
   const [target, setTarget] = useState(0);
   const [why, setWhy] = useState('');
+  const [asked, setAsked] = useState(false);
+  const warning = asked ? backend.skipWarning?.(pot.id) : null;
+  const skip = () => { setAsked(false); void run('Moving the clock', () => backend.skipTime!(pot.id)); };
   const isCompany = same(viewer, pot.company);
   const isArbiter = same(viewer, pot.arbiter);
   const me = pot.claims.findIndex((c) => same(c.creditor, viewer));
@@ -252,7 +310,15 @@ function Actions({ pot, viewer, nameOf, busy, backend, reveal, act, run }: Actio
       <div className="block">
         <h3>Anyone can do this</h3>
         {pot.phase !== Phase.Settled && pot.now < pot.objectBy && <p>When both windows close, anyone can fix the rate. The company cannot delay it.</p>}
-        {backend.skipTime && open && pot.now < pot.objectBy && <button className="quiet" disabled={busy} onClick={() => run('Moving the clock', () => backend.skipTime!(pot.id))}>Skip to the next deadline</button>}
+        {backend.skipTime && open && pot.now < pot.objectBy && !warning && <button className="quiet" disabled={busy} onClick={() => (backend.skipWarning?.(pot.id) ? setAsked(true) : skip())}>Skip to the next deadline</button>}
+        {warning && open && pot.now < pot.objectBy && (
+          <div className="warn" role="alert">
+            <p><strong>Skip already?</strong> {warning.text}</p>
+            {warning.fixer && !same(viewer, warning.fixer) && <button disabled={busy} onClick={() => look(warning.fixer!)}>{same(warning.fixer, pot.company) ? 'Put money in' : 'Confirm a claim'} as {nameOf(warning.fixer).split(',')[0]}</button>}
+            <button className="quiet" disabled={busy} onClick={() => setAsked(false)}>Don’t skip</button>
+            <button className="quiet" disabled={busy} onClick={skip}>Skip anyway</button>
+          </div>
+        )}
         {pot.phase !== Phase.Settled && pot.now >= pot.objectBy && <button disabled={busy} onClick={() => act('Fixing the rate', { type: 'close' }, 'The rate is fixed. It is the same for everyone.')}>Fix the rate</button>}
         {settled && !allPaid && <button disabled={busy} onClick={() => act('Paying', { type: 'pay' }, 'Everyone who was not held has been paid.')}>Pay everyone</button>}
         {settled && allPaid && held.length > 0 && <p>Waiting for the arbiter to decide {held.length === 1 ? 'one held claim' : `${held.length} held claims`}. Those shares are reserved.</p>}

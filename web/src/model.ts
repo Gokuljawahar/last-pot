@@ -67,6 +67,8 @@ export interface Backend {
   /** Tries to take money from the pot for one person. Resolves with the reason it was refused. */
   tryPayFirst(from: Addr, id: number, index: number): Promise<string>;
   skipTime?(id: number): Promise<void>;
+  /** Practice only: why skipping now would spoil the example, and who can fix it. Null when all is well. */
+  skipWarning?(id: number): { text: string; fixer?: Addr } | null;
   testMoney?(from: Addr): Promise<void>;
   /** Block explorer pages, on testnet only. */
   contractUrl?: string;

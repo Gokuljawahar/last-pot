@@ -4,7 +4,7 @@
 
 Built for the BNB Privacy Hackathon, Zama track (Confidential Onchain Finance). Amounts are encrypted with Zama's fully homomorphic encryption (FHE) on BNB Smart Chain testnet and paid in cUSDC.
 
-**Try it: https://gokuljawahar.github.io/last-pot/** It opens in practice mode, which is a simulation and needs no wallet. **Use BNB testnet** connects a browser wallet to the deployed contract.
+**Try it: https://gokuljawahar.github.io/last-pot/** It opens in practice mode, which is a simulation and needs no wallet. **Watch the story** plays the Kiln Studio example in six steps. **Use BNB testnet** connects a browser wallet to the deployed contract.
 
 > Status: hackathon prototype. Unaudited, test money only, and not a substitute for insolvency law or legal advice.
 > Deployed on BNB testnet at [`0xFc12f0C8C72570e693F3Ebb9011d144bd225EC82`](https://testnet.bscscan.com/address/0xFc12f0C8C72570e693F3Ebb9011d144bd225EC82), with the [source verified on Sourcify](https://repo.sourcify.dev/97/0xFc12f0C8C72570e693F3Ebb9011d144bd225EC82) (exact match). A full pot has not been run there yet. Checked against the live testnet on 24 December 2026: encrypting through Zama's relayer, and decrypting an already public value with a signed proof.
@@ -146,6 +146,7 @@ scripts/deploy.ts            local and BNB testnet deployment
 scripts/full-run.ts          one full pot with six wallets, local or testnet
 web/src/chain.ts             talks to the contract and Zama's relayer
 web/src/practice.ts          the same rules, simulated in the browser
+web/src/story.ts             the six-step example, played with those rules
 docs/DEMO.md                 three-minute video script
 docs/CHECKLIST.md            what is left before submitting
 ```
