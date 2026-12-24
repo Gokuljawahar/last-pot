@@ -5,7 +5,7 @@
 Built for the BNB Privacy Hackathon, Zama track (Confidential Onchain Finance). Amounts are encrypted with Zama's fully homomorphic encryption (FHE) on BNB Smart Chain testnet and paid in cUSDC.
 
 > Status: hackathon prototype. Unaudited, test money only, and not a substitute for insolvency law or legal advice.
-> Not deployed to BNB testnet yet. The deployed address will be in `web/src/deployments.json`.
+> Not deployed to BNB testnet yet, so no pot has run there. Checked against the live testnet on 24 December 2026: encrypting through Zama's relayer, and decrypting an already public value with a signed proof.
 
 ## The problem
 
@@ -25,6 +25,16 @@ Last Pot fixes one rate for everybody, 40% here, and proves it without showing i
 | 6. Decide | Arbiter | Settles held claims. Their share was reserved, never given away |
 | 7. Share | Anyone | Money from rejected claims goes to the accepted creditors |
 | 8. Return | Anyone | Only after that, anything still left goes back to the company |
+
+### When a claim is held
+
+A claim is held for the arbiter if any one of these is true when the pot closes:
+
+- **The creditor never confirmed.** Silence is not treated as agreement, because an invented creditor would also stay silent. A real creditor who misses the deadline does not lose their share, but gets it only after the arbiter decides.
+- The creditor's figure differs from the company's.
+- Two or more creditors objected to the name.
+
+A held claim still counts in the total and its share is set aside. The arbiter can accept the company's figure, accept the creditor's (if they gave one) or reject the claim. Accepted claims are paid at the same rate as everyone else. There is no deadline for the arbiter, so choose someone who will turn up.
 
 No function pays one chosen creditor, and the company cannot take money out until creditors have been paid. A test fails if such a function is ever added.
 
@@ -91,7 +101,24 @@ The local chain mimics the encryption for speed. It enforces permissions and com
    ```
 
 3. The script writes the address to `web/src/deployments.json`. Commit it, and the app shows **Use BNB testnet**.
-4. Host `web/` on any static host. Build command `npm run build`, output folder `dist`.
+4. Run one full pot with six wallets: the company, an arbiter and four creditors, one with a figure that does not match.
+
+   ```bash
+   npm run rehearse    # the same script on a local chain
+   npm run run:bsc     # about ten minutes, writes docs/TESTNET_RUN.md
+   ```
+
+   The company is your deployer. The other five wallets are derived from its key and get a little tBNB from it, so there is nothing else to store. The script checks every payout and checks that outsiders cannot decrypt.
+5. Publish the source code. The second value is `minWindow` from `web/src/deployments.json`.
+
+   ```bash
+   npx hardhat verify sourcify --network bscTestnet <address> 0xbD875FBC6048461f703691793049Da082CeF9e78 120    # no key needed
+   npx hardhat keystore set ETHERSCAN_API_KEY    # from https://etherscan.io/apidashboard
+   npx hardhat verify etherscan --network bscTestnet <address> 0xbD875FBC6048461f703691793049Da082CeF9e78 120
+   ```
+
+   BscScan uses Etherscan keys. Etherscan lists BNB testnet as a paid-plan chain, so a free key may be refused. In that case run `npm run verify:input` and use its output in the form at https://testnet.bscscan.com/verifyContract, choosing "Standard-Json-Input".
+6. Host `web/` on any static host. Build command `npm run build`, output folder `dist`.
 
 The token is Zama's [cUSDCMock](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78). **Get test money** in the app mints and wraps some.
 
@@ -112,6 +139,7 @@ contracts/LastPot.sol        the contract
 contracts/test/              mock token, local tests only
 test/LastPot.ts              contract tests
 scripts/deploy.ts            local and BNB testnet deployment
+scripts/full-run.ts          one full pot with six wallets, local or testnet
 web/src/chain.ts             talks to the contract and Zama's relayer
 web/src/practice.ts          the same rules, simulated in the browser
 docs/DEMO.md                 three-minute video script

@@ -4,9 +4,10 @@
       "es2023"
     ],
     "module": "node20",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "target": "es2023",
     "skipLibCheck": true,
-    "outDir": "dist",
     "types": [
       "node"
     ],

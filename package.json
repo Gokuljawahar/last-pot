@@ -15,7 +15,10 @@
     "chain": "hardhat node --network hardhatMainnet",
     "deploy:local": "hardhat run scripts/deploy.ts --network localhost",
     "deploy:bsc": "hardhat run scripts/deploy.ts --network bscTestnet --build-profile production",
-    "typecheck": "hardhat build && tsc --noEmit"
+    "rehearse": "hardhat run scripts/full-run.ts --network hardhatMainnet",
+    "run:bsc": "hardhat run scripts/full-run.ts --network bscTestnet --build-profile production",
+    "verify:input": "hardhat build --build-profile production && node scripts/verify-input.mjs",
+    "typecheck": "hardhat build && tsc"
   },
   "dependencies": {
     "@fhevm/solidity": "0.14.9",

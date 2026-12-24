@@ -1,7 +1,7 @@
 // Talks to the real contract. "local" uses a Hardhat node with test accounts. "testnet" uses the
 // visitor's wallet on BNB Smart Chain testnet and Zama's relayer.
-import { createPublicClient, createWalletClient, custom, http, parseAbi, type Chain, type EIP1193Provider, type Hex, type WalletClient } from 'viem';
-import { bscTestnet, hardhat } from 'viem/chains';
+import { createPublicClient, createWalletClient, custom, http, parseAbi, parseEventLogs, type Chain, type EIP1193Provider, type Hex, type WalletClient } from 'viem';
+import { bscTestnet, hardhat, sepolia } from 'viem/chains';
 
 import { lastPotAbi } from './abi.ts';
 import { Phase, same, short, type Action, type Addr, type Backend, type NewPot, type Person, type Pot } from './model.ts';
@@ -80,7 +80,9 @@ export class ChainBackend implements Backend {
     const [{ createFhevmClient, setFhevmRuntimeConfig, hasFhevmRuntimeConfig }, chains] = await Promise.all([import('@fhevm/sdk/viem'), import('@fhevm/sdk/chains')]);
     // One thread works on any static host. Several threads need special response headers.
     if (!hasFhevmRuntimeConfig()) setFhevmRuntimeConfig({ singleThread: true });
-    const fhe = createFhevmClient({ publicClient: pub as never, chain: chains.bscTestnet }) as unknown as Fhe;
+    // Zama publishes its encryption key on Ethereum, so the SDK checks it there (Sepolia for testnets).
+    const ethereum = createPublicClient({ chain: sepolia, transport: http('https://ethereum-sepolia-rpc.publicnode.com') });
+    const fhe = createFhevmClient({ publicClient: pub as never, chain: chains.bscTestnet, options: { keyVerification: { chain: chains.sepolia, client: ethereum as never } } }) as unknown as Fhe;
     await fhe.ready;
     return new ChainBackend('testnet', [{ address, label: `My wallet ${short(address)}` }], d, bscTestnet, transport, fhe);
   }
@@ -94,6 +96,7 @@ export class ChainBackend implements Backend {
     const receipt = await this.pub.waitForTransactionReceipt({ hash });
     if (this.mode === 'testnet') this.lastTxUrl = `${EXPLORER}/tx/${hash}`;
     if (receipt.status !== 'success') throw new Error(`Transaction failed: ${hash}`);
+    return receipt;
   }
 
   private async encrypt(user: Addr, values: bigint[]) {
@@ -154,10 +157,9 @@ export class ChainBackend implements Backend {
     // A minute of slack, because the transaction lands a little later than this estimate.
     const confirmBy = now + Math.max(n.confirmMinutes * 60, this.d.minWindow) + 60;
     const objectBy = confirmBy + Math.max(n.objectMinutes * 60, this.d.minWindow);
-    await this.send(from, 'createPot', [n.name, n.arbiter, BigInt(confirmBy), BigInt(objectBy), n.creditors.map((c) => c.address), e.handles, e.proof]);
-    const logs = await this.pub.getContractEvents({ address: this.d.lastPot, abi: lastPotAbi, eventName: 'PotCreated', args: { company: from }, fromBlock: (await this.pub.getBlockNumber()) - 50n > 0n ? (await this.pub.getBlockNumber()) - 50n : 0n });
-    const last = logs.at(-1) as { args: { potId?: bigint } } | undefined;
-    return Number(last?.args.potId ?? (await this.pub.readContract({ address: this.d.lastPot, abi: lastPotAbi, functionName: 'potCount' })));
+    const receipt = await this.send(from, 'createPot', [n.name, n.arbiter, BigInt(confirmBy), BigInt(objectBy), n.creditors.map((c) => c.address), e.handles, e.proof]);
+    // From the receipt, because public BNB nodes refuse most log searches.
+    return Number(parseEventLogs({ abi: lastPotAbi, logs: receipt.logs, eventName: 'PotCreated' })[0].args.potId);
   }
 
   async act(from: Addr, id: number, a: Action) {
