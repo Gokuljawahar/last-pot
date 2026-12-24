@@ -1,0 +1,16 @@
+{
+  "name": "last-pot-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build", "preview": "vite preview", "test": "node --test --experimental-strip-types src/*.test.ts" },
+  "dependencies": {
+    "@fhevm/sdk": "0.14.9",
+    "@fontsource-variable/bricolage-grotesque": "^5",
+    "@fontsource/ibm-plex-mono": "^5",
+    "react": "^19",
+    "react-dom": "^19",
+    "viem": "2.55.19"
+  },
+  "devDependencies": { "@types/node": "^22", "@types/react": "^19", "@types/react-dom": "^19", "@vitejs/plugin-react": "^5", "typescript": "^5.9", "vite": "^7" }
+}

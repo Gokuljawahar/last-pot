@@ -1,0 +1,34 @@
+{
+  "name": "last-pot",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "When a company shuts down owing more than it has, everyone is paid the same percentage, privately.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "compile": "hardhat build",
+    "test": "hardhat test",
+    "abi": "hardhat build && node scripts/export-abi.mjs",
+    "chain": "hardhat node --network hardhatMainnet",
+    "deploy:local": "hardhat run scripts/deploy.ts --network localhost",
+    "deploy:bsc": "hardhat run scripts/deploy.ts --network bscTestnet --build-profile production",
+    "typecheck": "hardhat build && tsc --noEmit"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "0.14.9",
+    "encrypted-types": "0.0.4"
+  },
+  "devDependencies": {
+    "@fhevm/hardhat-plugin-v3": "0.14.1",
+    "@fhevm/sdk": "0.14.9",
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
+    "@types/node": "^22.20.5",
+    "hardhat": "^3.20.0",
+    "solc": "^0.8.27",
+    "typescript": "^6.0.3",
+    "viem": "2.55.19"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+artifacts/
+cache/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+deployments/31337.json
+web/public/local.json
