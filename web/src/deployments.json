@@ -1,1 +1,8 @@
-{}
+{
+  "97": {
+    "chainId": 97,
+    "lastPot": "0xFc12f0C8C72570e693F3Ebb9011d144bd225EC82",
+    "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "minWindow": 120
+  }
+}

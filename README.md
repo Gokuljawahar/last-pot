@@ -5,7 +5,7 @@
 Built for the BNB Privacy Hackathon, Zama track (Confidential Onchain Finance). Amounts are encrypted with Zama's fully homomorphic encryption (FHE) on BNB Smart Chain testnet and paid in cUSDC.
 
 > Status: hackathon prototype. Unaudited, test money only, and not a substitute for insolvency law or legal advice.
-> Not deployed to BNB testnet yet, so no pot has run there. Checked against the live testnet on 24 December 2026: encrypting through Zama's relayer, and decrypting an already public value with a signed proof.
+> Deployed on BNB testnet at [`0xFc12f0C8C72570e693F3Ebb9011d144bd225EC82`](https://testnet.bscscan.com/address/0xFc12f0C8C72570e693F3Ebb9011d144bd225EC82), with the [source verified on Sourcify](https://repo.sourcify.dev/97/0xFc12f0C8C72570e693F3Ebb9011d144bd225EC82) (exact match). A full pot has not been run there yet. Checked against the live testnet on 24 December 2026: encrypting through Zama's relayer, and decrypting an already public value with a signed proof.
 
 ## The problem
 
